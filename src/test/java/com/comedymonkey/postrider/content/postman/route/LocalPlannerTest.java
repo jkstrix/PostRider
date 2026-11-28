@@ -83,6 +83,36 @@ class LocalPlannerTest {
 	}
 
 	@Test
+	void aHazardRightBesideTheHorsesTwoBlocksCounts() {
+		GridTerrain fire = new GridTerrain().fill(3, Y, 0, 3, Y, 0, Kind.DANGER);
+		assertTrue(LocalPlanner.besideDanger(fire, 1, Y, 0), "the block next to its side");
+		assertTrue(LocalPlanner.besideDanger(fire, 1, Y, -1), "next to its side, level with its back half");
+		assertFalse(LocalPlanner.besideDanger(fire, 0, Y, 0), "a block's room between");
+		assertFalse(LocalPlanner.besideDanger(fire, 1, Y, 1), "only across a corner");
+		assertFalse(LocalPlanner.besideDanger(fire, 1, Y + 1, 0), "below its hooves");
+	}
+
+	@Test
+	void onHorsebackHeKeepsABlocksRoomFromAHazardWhereThereIsSpace() {
+		// A campfire right in his way across open ground: he goes round it with room to spare, not brushing past
+		GridTerrain campfire = new GridTerrain().fill(15, Y, 0, 15, Y, 1, Kind.DANGER);
+		LocalPlanner planner = riding(campfire, 31, 1);
+		assertEquals(Status.FOUND, planner.finishNow());
+		for (Step step : planner.steps())
+			assertFalse(LocalPlanner.besideDanger(campfire, step.x(), step.y(), step.z()), step.toString());
+	}
+
+	@Test
+	void onHorsebackHeStillTakesAGateBetweenTwoFires() {
+		// Walls of fire right across, with a gate three blocks wide: the horse's two blocks can't keep clear of both
+		// sides, and the gate is still taken rather than nothing
+		GridTerrain gate = new GridTerrain().fill(15, Y, -400, 15, Y, -2, Kind.DANGER).fill(15, Y, 2, 15, Y, 400, Kind.DANGER);
+		LocalPlanner planner = riding(gate, 31, 0);
+		assertEquals(Status.FOUND, planner.finishNow());
+		allStand(gate, planner.steps());
+	}
+
+	@Test
 	void heGoesRoundAWall() {
 		GridTerrain walled = new GridTerrain().fill(10, Y, -20, 10, Y + 2, 20, Kind.SOLID);
 		LocalPlanner planner = riding(walled, 21, 1);
