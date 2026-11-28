@@ -270,12 +270,14 @@ public final class DevHeadless {
 			done = true;
 			server.tickRateManager().stopSprinting();
 			PostRider.LOGGER.info("Post Rider headless run: finished after {} ticks ({} s): the parcel is delivered or lost (see the rider's lines above)", ticks, ticks / 20);
+			watchShutdown(server);
 			server.halt(false);
 			return;
 		}
 		if (ticks >= TIMEOUT_TICKS) {
 			done = true;
 			PostRider.LOGGER.warn("Post Rider headless run: giving up after {} ticks: {}", ticks, waiting ? "still waiting for a rider" : "the rider never got there");
+			watchShutdown(server);
 			server.halt(false);
 			return;
 		}
@@ -286,5 +288,46 @@ public final class DevHeadless {
 						if (level.getEntity(out.rider()) instanceof PostmanEntity rider && rider.getRun() != null)
 							PostRider.LOGGER.info("Post Rider headless run, {} s in: {} (at {}; survey: {})", ticks / 20,
 								rider.getRun().describe(rider, level), rider.blockPosition().toShortString(), TerrainSurvey.of(level).describe());
+	}
+
+	/** How long the server is given to stop once the run is over before the watch says what it's stuck on. */
+	private static final long SHUTDOWN_WAIT_MILLIS = 120_000;
+
+	/**
+	 * Once the run is over, a watch on the server's stopping: if it hasn't stopped two minutes later, the chunks still
+	 * waiting to be unloaded (with what holds each), and the threads that matter, go in the log, and the game is ended so
+	 * the run doesn't hang (once on Forge 1.21.1, after a long trip, it saved its worlds for ever). A daemon thread, so a
+	 * server that stops as it should never waits on it.
+	 */
+	private static void watchShutdown(MinecraftServer server) {
+		Thread watch = new Thread(() -> {
+			try {
+				Thread.sleep(SHUTDOWN_WAIT_MILLIS);
+			} catch (InterruptedException e) {
+				return;
+			}
+			PostRider.LOGGER.error("Post Rider headless run: the server hasn't stopped {} s after the run ended; what it's waiting on:", SHUTDOWN_WAIT_MILLIS / 1000);
+			for (ServerLevel level : server.getAllLevels()) {
+				try {
+					java.lang.reflect.Field field = net.minecraft.server.level.ChunkMap.class.getDeclaredField("pendingUnloads");
+					field.setAccessible(true);
+					@SuppressWarnings("unchecked")
+					var pending = new java.util.ArrayList<>(((java.util.Map<Long, net.minecraft.server.level.ChunkHolder>) field.get(level.getChunkSource().chunkMap)).values());
+					PostRider.LOGGER.error("  {}: {} chunks waiting to unload", level.dimension().location(), pending.size());
+					pending.stream().limit(20).forEach(holder -> PostRider.LOGGER.error("    chunk {}: generation refs {}, ready to save {}, ticket level {}",
+						holder.getPos(), holder.getGenerationRefCount(), holder.isReadyForSaving(), holder.getTicketLevel()));
+				} catch (ReflectiveOperationException | RuntimeException e) {
+					PostRider.LOGGER.error("  {}: couldn't look ({})", level.dimension().location(), e.toString());
+				}
+			}
+			Thread.getAllStackTraces().forEach((thread, stack) -> {
+				String name = thread.getName();
+				if (name.startsWith("Server thread") || name.startsWith("Worker") || name.startsWith("IO") || name.contains("Chunk"))
+					PostRider.LOGGER.error("  thread {} ({}): {}", name, thread.getState(), java.util.Arrays.toString(java.util.Arrays.copyOf(stack, Math.min(stack.length, 25))));
+			});
+			Runtime.getRuntime().halt(3);
+		}, "Post Rider shutdown watch");
+		watch.setDaemon(true);
+		watch.start();
 	}
 }
