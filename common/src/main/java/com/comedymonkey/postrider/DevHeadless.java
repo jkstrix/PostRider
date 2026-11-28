@@ -251,6 +251,11 @@ public final class DevHeadless {
 	}
 
 	public static void onTick(MinecraftServer server) {
+		if (stopTick >= 0 && server.getTickCount() >= stopTick) {
+			stopTick = -1;
+			server.halt(false);
+			return;
+		}
 		if (delivery == null || done)
 			return;
 		PostOffice office = PostOffice.get(server);
@@ -270,15 +275,13 @@ public final class DevHeadless {
 			done = true;
 			server.tickRateManager().stopSprinting();
 			PostRider.LOGGER.info("Post Rider headless run: finished after {} ticks ({} s): the parcel is delivered or lost (see the rider's lines above)", ticks, ticks / 20);
-			watchShutdown(server);
-			server.halt(false);
+			stopIn(server, STOP_DELAY_TICKS);
 			return;
 		}
 		if (ticks >= TIMEOUT_TICKS) {
 			done = true;
 			PostRider.LOGGER.warn("Post Rider headless run: giving up after {} ticks: {}", ticks, waiting ? "still waiting for a rider" : "the rider never got there");
-			watchShutdown(server);
-			server.halt(false);
+			stopIn(server, STOP_DELAY_TICKS);
 			return;
 		}
 		if (ticks % STATUS_INTERVAL == 0)
@@ -306,6 +309,25 @@ public final class DevHeadless {
 		}
 	}
 
+	/**
+	 * How long the server keeps ticking once the run is over before it's stopped (two seconds). Stopped in the tick a
+	 * chunk was loaded (the rider holding the ground ahead loads it there and then), Minecraft 1.21.1's stopping server
+	 * spins for ever: the chunks round it are still being generated, their unloads are put back on the queue as fast as
+	 * they're taken off, and the one-tick tickets that hold them are never let go (seen on NeoForge and Forge). A few
+	 * more ticks and the generating is done.
+	 */
+	private static final int STOP_DELAY_TICKS = 40;
+
+	/** Stops the server after this many more ticks, with the watch on its stopping. */
+	private static void stopIn(MinecraftServer server, int delayTicks) {
+		int stopAt = server.getTickCount() + delayTicks;
+		watchShutdown(server, delayTicks * 50L);
+		stopTick = stopAt;
+	}
+
+	/** The server tick at which a finished run stops the server, or -1. */
+	private static int stopTick = -1;
+
 	/** How long the server is given to stop once the run is over before the watch says what it's stuck on. */
 	private static final long SHUTDOWN_WAIT_MILLIS = 120_000;
 
@@ -315,10 +337,10 @@ public final class DevHeadless {
 	 * the run doesn't hang (once on Forge 1.21.1, after a long trip, it saved its worlds for ever). A daemon thread, so a
 	 * server that stops as it should never waits on it.
 	 */
-	private static void watchShutdown(MinecraftServer server) {
+	private static void watchShutdown(MinecraftServer server, long extraMillis) {
 		Thread watch = new Thread(() -> {
 			try {
-				Thread.sleep(SHUTDOWN_WAIT_MILLIS);
+				Thread.sleep(SHUTDOWN_WAIT_MILLIS + extraMillis);
 			} catch (InterruptedException e) {
 				return;
 			}
