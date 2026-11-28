@@ -37,9 +37,10 @@ import net.minecraftforge.registries.RegisterEvent;
 public class PostRiderForge {
 	public PostRiderForge(FMLJavaModLoadingContext context) {
 		IEventBus modBus = context.getModEventBus();
-		// Forge's SERVER config, as NeoForge's: synced to clients, read as the server is about to start. Forge keeps it
-		// in each world's serverconfig/postrider-server.toml (made from defaultconfigs/ when there's one there)
-		context.registerConfig(ModConfig.Type.SERVER, ForgeConfig.SPEC, PostRiderConfig.FILE_NAME);
+		// Forge 52's SERVER configs live only in each world's serverconfig folder, so the server settings are a common
+		// config: config/postrider-server.toml, the file NeoForge 21.1 and Fabric read (the user's choice, 2026-11-28, as
+		// on 26.3). Not synced to clients, which never read it
+		context.registerConfig(ModConfig.Type.COMMON, ForgeConfig.SPEC, PostRiderConfig.FILE_NAME);
 		modBus.addListener(PostRiderForge::registerAll);
 		modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(PostRiderEvents::commonSetup));
 		// NeoForge's payload registration, while the mod loads

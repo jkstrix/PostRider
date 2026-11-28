@@ -13,6 +13,8 @@
     "pack.mcmeta: Forge loads a mod's assets and data only with one in its jar; NeoForge and Fabric don't need it",
     "Moving a world between loaders isn't supported (user, 2026-11-28), so where each loader saves the riders' chunk tickets (NeoForge data/chunks.dat, Fabric data/postrider_rider_tickets.dat) is no difference",
     "Approved by the user on 2026-11-28: Fabric has no spawn-finishing event, so a summoned horse's spawn is finished directly (the same unless another mod hooks NeoForge's FinalizeSpawnEvent)",
-    "Approved by the user on 2026-11-28: on Minecraft 1.21.1, Fabric API has no mod protocol API, so the Fabric build doesn't refuse a vanilla client or one with another Post Rider protocol version as NeoForge does (Fabric's registry sync still refuses a Fabric client without Post Rider); Post Rider has only protocol \"1\""
+    "Approved by the user on 2026-11-28: on Minecraft 1.21.1, Fabric API has no mod protocol API, so the Fabric build doesn't refuse a vanilla client or one with another Post Rider protocol version as NeoForge does (Fabric's registry sync still refuses a Fabric client without Post Rider); Post Rider has only protocol \"1\"",
+    "Approved by the user on 2026-11-28: Forge's server config is COMMON (config/postrider-server.toml, same keys and defaults): Forge 52's SERVER type reads only each world's serverconfig/, while NeoForge 21.1 and Fabric read config/ (with an optional per-world copy); not synced to clients (they never read it), no per-world copy",
+    "Approved by the user on 2026-11-28: Forge's server-tick start event fires before the tick counter goes up (NeoForge's after); the only effect is a slightly different planning budget in a server's first 100 ticks"
   ]
 }
