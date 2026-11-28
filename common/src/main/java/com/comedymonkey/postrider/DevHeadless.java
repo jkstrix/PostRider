@@ -290,6 +290,22 @@ public final class DevHeadless {
 								rider.getRun().describe(rider, level), rider.blockPosition().toShortString(), TerrainSurvey.of(level).describe());
 	}
 
+	/** The size of a collection or map field of the chunk map, for the shutdown watch. */
+	private static String sizeOf(Object owner, String name) {
+		try {
+			java.lang.reflect.Field field = owner.getClass().getDeclaredField(name);
+			field.setAccessible(true);
+			Object value = field.get(owner);
+			if (value instanceof java.util.Map<?, ?> map)
+				return String.valueOf(map.size());
+			if (value instanceof java.util.Collection<?> collection)
+				return String.valueOf(collection.size());
+			return String.valueOf(value);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return "?";
+		}
+	}
+
 	/** How long the server is given to stop once the run is over before the watch says what it's stuck on. */
 	private static final long SHUTDOWN_WAIT_MILLIS = 120_000;
 
@@ -316,6 +332,27 @@ public final class DevHeadless {
 					PostRider.LOGGER.error("  {}: {} chunks waiting to unload", level.dimension().location(), pending.size());
 					pending.stream().limit(20).forEach(holder -> PostRider.LOGGER.error("    chunk {}: generation refs {}, ready to save {}, ticket level {}",
 						holder.getPos(), holder.getGenerationRefCount(), holder.isReadyForSaving(), holder.getTicketLevel()));
+					// Each part of ChunkMap.hasWork, which the stopping server waits on
+					net.minecraft.server.level.ChunkMap map = level.getChunkSource().chunkMap;
+					PostRider.LOGGER.error("    light work {}, chunks held {}, to drop {}, unload queue {}",
+						level.getChunkSource().getLightEngine().hasLightWork(), sizeOf(map, "updatingChunkMap"), sizeOf(map, "toDrop"), sizeOf(map, "unloadQueue"));
+					java.lang.reflect.Field managerField = net.minecraft.server.level.ChunkMap.class.getDeclaredField("distanceManager");
+					managerField.setAccessible(true);
+					Object manager = managerField.get(map);
+					java.lang.reflect.Field ticketsField = net.minecraft.server.level.DistanceManager.class.getDeclaredField("tickets");
+					ticketsField.setAccessible(true);
+					@SuppressWarnings("unchecked")
+					var tickets = new java.util.HashMap<>((java.util.Map<Long, Iterable<?>>) ticketsField.get(manager));
+					java.util.Map<String, Integer> byType = new java.util.TreeMap<>();
+					java.util.List<String> some = new java.util.ArrayList<>();
+					tickets.forEach((pos, set) -> {
+						for (Object ticket : set) {
+							byType.merge(ticket.toString().replaceAll(" at .*|, level.*", ""), 1, Integer::sum);
+							if (some.size() < 10)
+								some.add(new net.minecraft.world.level.ChunkPos(pos) + " " + ticket);
+						}
+					});
+					PostRider.LOGGER.error("    tickets on {} chunks: {}; for example {}", tickets.size(), byType, some);
 				} catch (ReflectiveOperationException | RuntimeException e) {
 					PostRider.LOGGER.error("  {}: couldn't look ({})", level.dimension().location(), e.toString());
 				}
