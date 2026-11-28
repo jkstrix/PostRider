@@ -2,6 +2,8 @@
 
 ## 1.4.0
 
+- A rider on horseback gives fire, lit campfires, cactus and berry bushes a block's room where there's space, rather
+  than riding right past them: his horse could brush a campfire's corner and be burnt.
 - Fixed: a rider on foot planned his way over a bed, a slab or deep snow with only two blocks over its floor, where
   his head is in the block above (a straw bed under a camp tent's roof, say) and he can't go, and pushed against it
   until the delivery was lost. A floor that lifts him more than a fifth of a block now needs three blocks clear.
