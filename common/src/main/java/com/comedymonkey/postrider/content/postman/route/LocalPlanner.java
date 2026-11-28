@@ -86,6 +86,13 @@ public final class LocalPlanner {
 	public static final double DOOR_COST = 2.0;
 	/** Under a roof (a cave, a tunnel) every step costs this much more. */
 	public static final double COVERED_COST = 1.15;
+	/**
+	 * What it adds to put the horse right beside a hazard at its hooves (fire, a lit campfire, cactus, a berry bush): its
+	 * body is narrower than the two blocks it's given, but it doesn't keep to their middle, and brushing a campfire's
+	 * corner burns it. Enough for a block's room round a hazard where there's space, not so much that a gate between
+	 * two fires is given up.
+	 */
+	public static final double BESIDE_DANGER_COST = 3.0;
 	/** How greedy the search is: a little, for speed, at a small cost in how short the way is. */
 	public static final double WEIGHT = 1.2;
 	public static final int MAX_NODES = 40_000;
@@ -739,9 +746,25 @@ public final class LocalPlanner {
 		double cost = length * (mounted ? 1.0 : FOOT_COST);
 		if (!mounted && terrain.kind(x, y, z) == Terrain.Kind.DOOR)
 			cost += DOOR_COST;
+		if (mounted && besideDanger(terrain, x, y, z))
+			cost += BESIDE_DANGER_COST;
 		if (terrain.icy(x, y, z))
 			cost *= ICE_COST;
 		return terrain.covered(x, y, z) ? cost * COVERED_COST : cost;
+	}
+
+	/** Whether a hazard stands right beside the horse's two blocks by two here, at its hooves (fire, campfires, cactus and bushes all start there). */
+	public static boolean besideDanger(Terrain terrain, int x, int y, int z) {
+		for (int dx = -1; dx <= 2; dx++)
+			for (int dz = -1; dz <= 2; dz++) {
+				boolean inside = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+				boolean corner = (dx == -1 || dx == 2) && (dz == -1 || dz == 2);
+				if (inside || corner)
+					continue;
+				if (terrain.kind(x + dx, y, z + dz) == Terrain.Kind.DANGER)
+					return true;
+			}
+		return false;
 	}
 
 	/** Considers getting to a place this way: {@code length} is in blocks, before what the move and mode add. */

@@ -2,6 +2,8 @@
 
 ## 1.4.0
 
+- A rider on horseback gives fire, lit campfires, cactus and berry bushes a block's room where there's space, rather
+  than riding right past them: his horse could brush a campfire's corner and be burnt.
 - Fixed: a rider on foot waiting on the edge of a stair's tread for the next stretch of his way could start it from the
   drop beside the tread, and walk off: on a winding stair round a tower, to his death.
 - In a village at dusk a rider sleeps in a bed nobody's in (a villager's included, straw beds too) rather than pitching
