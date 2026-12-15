@@ -46,7 +46,8 @@ On the road a rider:
 - **Camps** at dusk. He finds a flat pitch, hammers in the pegs and lights a campfire with his flint and steel, and plays the harmonica until monsters come out,
   then sleeps in his tent with his boots out of the door. Mobs only notice him there from close by. The fire burns bright
   through the evening and dies down to embers by 3am. It's harmless, nobody can put it out, and it goes when he does.
-  If he's attacked in camp, he runs for it until morning.
+  If he's attacked in camp, he runs for it until morning. In a village he skips the tent and sleeps in any bed nobody's
+  in, a villager's included, and leaves it free in the morning.
 - **Fights back for his life:** every hostile mob that hunts players hunts riders too. He carries two healing
   potions a day and drinks one when he's hurt.
 - **Has mannerisms:** he waves at players he passes, tips his hat to villagers, wipes his brow in the desert, yawns
@@ -104,11 +105,10 @@ crossed water by barge or spent nights on the trail.
 ./gradlew build
 ```
 
-Java 21. `./gradlew runClient` and `./gradlew runServer` start a development game. Every run loads two other mods
-alongside, from Modrinth, as players are likely to have them and both change how chunks are loaded under the riders:
-the Concurrent Chunk Management Engine (`c2me-neoforge`, alpha builds only for NeoForge 1.21.1), in the in-world tests
-too, and Distant Horizons (`distanthorizons`), in every run but the in-world tests, where it crashes at startup (it
-takes the game-test server for a dedicated one); the versions are in `build.gradle`.
+Java 21. `./gradlew :neoforge:runClient` and `./gradlew :neoforge:runServer` (or `:fabric:`) start a development game
+with the mod alone; add `-Pc2me` (the Concurrent Chunk Management Engine) and/or `-Pdh` (Distant Horizons) to any run to
+check it alongside mods that change how chunks are loaded under the riders (Distant Horizons is kept out of the in-world
+tests, where it crashes at startup); the versions are in each loader's `build.gradle`.
 The ice hopper is a boat for you: any boat and two packed ice make one, and it hops from the water up onto sea ice
 and slides on without stopping (and off again), so a frozen ocean is no bar to it.
 
@@ -119,7 +119,7 @@ twenty rider skins with `python tools/stamp_prop.py X Y WIDTH HEIGHT`.
 
 ## Testing
 
-- **Unit tests** (`src/test/java`) run with `./gradlew build`.
+- **Unit tests** (`common/src/test/java`) run with `./gradlew build`.
 - **In-world tests** (GameTests, in the `gametest` package) run with `./gradlew runGameTestServer`. It starts a
   headless server in a fresh world (`run-gametest/`), builds a small scene for each test, sets a rider going and
   watches him: delivering across open ground, rowing out to an island, walking down to nearby water, riding round a
