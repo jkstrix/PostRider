@@ -4,6 +4,14 @@
     {
       "key": "metadata.required.forgeconfigapiport",
       "reason": "Fabric has no config system; the user chose Forge Config API Port for the Fabric build on 2026-11-25, so the config file matches NeoForge's"
+    },
+    {
+      "key": "scenario.frozen-ocean.default@fabric",
+      "reason": "Trip variation on sea ice, accepted by the user on 2026-12-15 (lost parcels are for occasional failures; this is within the expected range for sea ice). On 1.21.1 every loader both delivers and loses this trip, mostly at the same spot (a barge wedged at 991 62 753): NeoForge 1 lost of 6, Fabric 3 of 5, Forge 3 of 6"
+    },
+    {
+      "key": "scenario.frozen-ocean.default@forge",
+      "reason": "Trip variation on sea ice, accepted by the user on 2026-12-15 (lost parcels are for occasional failures; this is within the expected range for sea ice). On 1.21.1 every loader both delivers and loses this trip, mostly at the same spot (a barge wedged at 991 62 753): NeoForge 1 lost of 6, Fabric 3 of 5, Forge 3 of 6"
     }
   ],
   "loader_resources": [
